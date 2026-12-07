@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#100d18">
+<title>La Cripta · Oficina de producción de terror animado</title>
+<meta name="description" content="Siete agentes producen episodios originales de terror animado en español para TikTok.">
+<style>
+:root{color-scheme:dark;--paper:#f0e1c3;--muted:#ab9aba;--edge:#3a2c49;--panel:#191422;--gold:#e7b275;--green:#9ad48f;--red:#e69b9f}
+*{box-sizing:border-box}
+body{margin:0;color:var(--paper);background:radial-gradient(ellipse at 28% 0%,#271a35 0%,#100d17 52%,#100d17 100%);font:15px/1.55 system-ui,sans-serif;min-height:100vh}
+.shell{max-width:1100px;margin:auto;padding:32px 24px 56px}
+h1,h2,h3{font-family:ui-monospace,monospace;margin:0}
+h1{font-size:clamp(30px,6vw,52px);letter-spacing:.12em;text-shadow:3px 3px 0 #4b3047}
+h2{font-size:18px;letter-spacing:.05em;margin-bottom:14px}
+h3{font-size:14px;color:var(--gold);margin-bottom:6px}
+p{margin:0 0 10px}
+a{color:var(--gold);text-underline-offset:3px}
+.mast{display:flex;align-items:center;gap:16px;padding-bottom:22px;border-bottom:1px solid var(--edge);margin-bottom:28px}
+.sigil{background:#2d2136;border:1px solid #5c405d;color:var(--gold);font-size:34px;width:58px;height:58px;display:grid;place-items:center;box-shadow:inset 0 0 0 4px #211827;flex:none}
+.lead{color:var(--muted);font-size:16px;max-width:720px}
+section{border:1px solid var(--edge);background:var(--panel);padding:20px;margin-bottom:22px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+.office{width:100%;height:760px;border:1px solid #4b3757;background:#110c1a;display:block}
+video{width:100%;max-width:300px;aspect-ratio:9/16;background:#000;border:1px solid #4b3757;display:block}
+.cast{width:100%;image-rendering:pixelated;border:1px solid #4b3757;display:block}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.steps li{border:1px solid #33263f;background:#140f1b;padding:12px}
+.steps b{font-family:ui-monospace,monospace;color:var(--gold);display:block;font-size:13px}
+.steps span{color:var(--muted);font-size:13px}
+.status{list-style:none;padding:0;margin:0}
+.status li{display:flex;gap:10px;padding:8px 0;border-top:1px solid #33263f;font-size:14px}
+.status li:first-child{border-top:0}
+.tag{font:700 11px ui-monospace,monospace;padding:2px 7px;border:1px solid currentColor;white-space:nowrap;height:fit-content}
+.ok{color:var(--green)}.wait{color:var(--gold)}
+.note{color:var(--muted);font-size:13px}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:30px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.office{height:1180px}video{max-width:340px;margin:auto}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="mast">
+    <span class="sigil" aria-hidden="true">◈</span>
+    <div>
+      <h1>LA CRIPTA</h1>
+      <p class="lead">Una oficina de siete agentes que investiga, escribe, narra, anima, revisa y publica episodios originales de terror animado en español para TikTok.</p>
+    </div>
+  </header>
+
+  <section aria-labelledby="t-office">
+    <h2 id="t-office">La oficina</h2>
+    <p class="note">Vista en modo demostración: los agentes simulan un turno de producción y se pasan las entregas. En el servidor real, la misma oficina muestra el estado verdadero de cada agente mientras se genera un episodio.</p>
+    <iframe class="office" src="oficina.html" title="Oficina de La Cripta en pixel art" loading="lazy"></iframe>
+    <p class="note" style="margin-top:10px"><a href="oficina.html">Abrir la oficina en pantalla completa ↗</a></p>
+  </section>
+
+  <section aria-labelledby="t-ep">
+    <div class="grid">
+      <div>
+        <h2 id="t-ep">Episodio de muestra</h2>
+        <h3>Turno de medianoche · Ep. 1 · «La radio sin cable»</h3>
+        <p>Nora cuida de noche una central de radio clausurada. Una radio desconectada desde hace veinte años pronuncia su nombre… con su propia voz.</p>
+        <p class="note">Generado de punta a punta por el sistema: guion de muestra, voz local de referencia (la versión real usa ElevenLabs), animación geométrica en Remotion y subtítulos sincronizados. 58,1 s · 1080 × 1920 · 30 fps · 0 cuadros dañados.</p>
+        <h2 style="margin-top:22px">Cómo trabaja la oficina</h2>
+        <ol class="steps">
+          <li><b>VIGÍA</b><span>Revisa tendencias y separa la evidencia de las hipótesis.</span></li>
+          <li><b>CUERVO</b><span>Escribe el episodio con gancho en 2 s y final en suspenso.</span></li>
+          <li><b>ECO</b><span>Narra con la misma voz y marca el tiempo de cada frase.</span></li>
+          <li><b>SOMBRA</b><span>Anima en Remotion y revisa cada cuadro.</span></li>
+          <li><b>CUSTODIO</b><span>Revisa el episodio y lo manda por Telegram para aprobar o rechazar.</span></li>
+          <li><b>FAROL</b><span>Pone en cola en Buffer los episodios aprobados.</span></li>
+          <li><b>ORÁCULO</b><span>Compara métricas y propone un cambio concreto para el siguiente.</span></li>
+        </ol>
+      </div>
+      <video controls playsinline preload="metadata" poster="media/poster.jpg">
+        <source src="media/la-radio-sin-cable.mp4" type="video/mp4">
+      </video>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-cast">
+    <h2 id="t-cast">Los siete agentes</h2>
+    <img class="cast" src="media/agentes.png" alt="Vigía, Cuervo, Eco, Sombra, Farol, Oráculo y Custodio en pixel art de 8 bits">
+  </section>
+
+  <section aria-labelledby="t-status">
+    <h2 id="t-status">Estado del proyecto</h2>
+    <ul class="status">
+      <li><span class="tag ok">LISTO</span><span>Producción completa en modo demo: guion, voz, render, control técnico y revisión.</span></li>
+      <li><span class="tag ok">LISTO</span><span>Oficina conectada al servidor real, con estados y entregas en vivo.</span></li>
+      <li><span class="tag ok">LISTO</span><span>n8n con 5 flujos en horario de Bolivia, importados y probados (producción y decisiones cada minuto).</span></li>
+      <li><span class="tag ok">LISTO</span><span>Detección automática de cuadros dañados con nuevo render si aparece alguno.</span></li>
+      <li><span class="tag wait">PENDIENTE</span><span>Claves de Claude, ElevenLabs y Telegram para el primer episodio original con aprobación privada.</span></li>
+      <li><span class="tag wait">PENDIENTE</span><span>Canal de TikTok conectado a Buffer. La publicación pública se activa solo con autorización.</span></li>
+      <li><span class="tag wait">PENDIENTE</span><span>Métricas reales del canal para el ciclo de aprendizaje.</span></li>
+    </ul>
+  </section>
+
+  <footer>La Cripta · ficción de terror animado · Tarija, Bolivia</footer>
+</main>
+</body>
+</html>
