@@ -123,6 +123,7 @@ async function sendNotice(row){
   }
   const reply=await sendReview(join(folder(row.id),'episode.mp4'),{...row.results.script,id:row.id,number:row.number,reviewKey:row.results.reviewKey},decision);
   row.results.telegramReviewId=reply.message_id;
+  row.results.reviewSentAt=now();
   save(row);
 }
 
@@ -281,6 +282,19 @@ async function reviewInbox(){
       }
     }
     storeConfig('telegram_offset',update.update_id+1);
+  }
+  // Si no respondes en AUTO_APPROVE_MINUTES (5 por defecto), el episodio aprobado por Custodio se aprueba solo.
+  const wait=Number(process.env.AUTO_APPROVE_MINUTES??5);
+  if(!(wait>0))return;
+  for(const row of all().filter(e=>e.status==='review'&&e.results.quality?.pass===true)){
+    const since=Date.parse(row.results.reviewSentAt||row.updated);
+    if(!Number.isFinite(since)||Date.now()-since<wait*60_000)continue;
+    decide(row.id,true);
+    state('custodio','idle','Aprobado automáticamente');
+    if(row.results.telegramReviewId>0)
+      await telegram('editMessageCaption',{chat_id:process.env.TELEGRAM_CHAT_ID,message_id:row.results.telegramReviewId,
+        caption:('Episodio '+row.number+' · '+(row.results.script?.title||'')+'\nAprobado automáticamente: sin respuesta en '+wait+' min.').slice(0,1000),
+        reply_markup:{inline_keyboard:[]}}).catch(()=>{});
   }
 }
 

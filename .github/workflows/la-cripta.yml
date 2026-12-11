@@ -30,6 +30,7 @@ env:
   TELEGRAM_CHAT_ID: '783352277'
   TELEGRAM_OWNER_ID: '783352277'
   REQUIRE_REVIEW: 'true'
+  AUTO_APPROVE_MINUTES: '5'          # sin respuesta en Telegram tras 5 min, se aprueba solo (0 = desactivar)
   AUTO_PUBLISH: 'true'
   DAILY_EPISODES: '4'
   BUFFER_MODE: shareNow
