@@ -1,0 +1,111 @@
+# La Cripta en la nube: produce, revisa los botones de Telegram, publica en TikTok (Buffer) y cierra el día.
+# Las claves viven en Settings → Secrets → Actions. El estado (base de datos y página) vive en la rama "datos".
+name: La Cripta
+
+on:
+  schedule:
+    - cron: '0 0,12,16,20 * * *'   # producción: 08:00, 12:00, 16:00 y 20:00 en La Paz (UTC-4)
+    - cron: '0 1 * * *'            # cierre del día: 21:00 en La Paz
+    - cron: '*/5 * * * *'          # botones de Telegram y publicación
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Tarea
+        type: choice
+        options: [inbox, produce, publish, close]
+        default: inbox
+
+permissions:
+  contents: write
+
+# Una sola tarea a la vez: todas leen y escriben el mismo estado.
+concurrency:
+  group: cripta-estado
+  cancel-in-progress: false
+
+env:
+  MODE: live
+  CLAUDE_MODEL: claude-sonnet-5-5
+  ELEVEN_VOICE_ID: K3TeN3ZVK8WnOeJ0NYqZ
+  TELEGRAM_CHAT_ID: '783352277'
+  TELEGRAM_OWNER_ID: '783352277'
+  REQUIRE_REVIEW: 'true'
+  AUTO_PUBLISH: 'true'
+  DAILY_EPISODES: '4'
+  BUFFER_MODE: shareNow
+  BUFFER_QUEUE_TARGET: '10'
+  BUFFER_ORGANIZATION_ID: 6b1827ae4cb5f13d07afa931
+  BUFFER_TIKTOK_CHANNEL_ID: 6b18282d5ead0a865d5aff3e
+  RENDER_THREADS: '1'
+  ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  ELEVEN_API_KEY: ${{ secrets.ELEVEN_API_KEY }}
+  TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+  BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+
+jobs:
+  cripta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Elegir tarea
+        id: pick
+        run: |
+          case "${{ github.event.schedule }}" in
+            '0 0,12,16,20 * * *') job=produce ;;
+            '0 1 * * *') job=close ;;
+            '*/5 * * * *') job=inbox ;;
+            *) job='${{ inputs.job }}' ;;
+          esac
+          echo "job=${job:-inbox}" >> "$GITHUB_OUTPUT"
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Faltan los secretos de La Cripta; no se hace nada."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.pick.outputs.ready == 'true'
+        uses: actions/checkout@v4
+        with:
+          path: app
+
+      - if: steps.pick.outputs.ready == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: datos
+          path: state
+
+      - if: steps.pick.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/sistema/package-lock.json
+
+      - if: steps.pick.outputs.ready == 'true'
+        working-directory: app/sistema
+        run: npm ci --no-audit --no-fund
+
+      - if: steps.pick.outputs.ready == 'true' && steps.pick.outputs.job == 'produce'
+        name: Herramientas de video
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
+
+      - if: steps.pick.outputs.ready == 'true'
+        name: Tarea de La Cripta
+        working-directory: app/sistema
+        env:
+          DATA_DIR: ${{ github.workspace }}/state
+        run: node worker.mjs --job ${{ steps.pick.outputs.job }}
+
+      - if: always() && steps.pick.outputs.ready == 'true'
+        name: Guardar estado
+        working-directory: state
+        run: |
+          rm -rf episodes cripta.sqlite-journal cripta.sqlite-wal cripta.sqlite-shm
+          git add -A
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name="La Cripta" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Estado: ${{ steps.pick.outputs.job }}"
+          git push -q origin HEAD:datos

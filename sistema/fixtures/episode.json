@@ -1,0 +1,24 @@
+{
+  "title":"La radio sin cable",
+  "hook":"La radio dijo mi nombre.",
+  "caption":"Turno de medianoche · La radio sin cable. Una historia original de ficción. ¿Tú habrías contestado?",
+  "hashtags":["#LaCripta","#TerrorAnimado","#HistoriasDeTerror","#TurnoDeMedianoche"],
+  "canon":"Nora recibió una advertencia de su propia voz desde una radio desconectada. La puerta de la central se abrió desde dentro y alguien dejó una llave idéntica a la suya.",
+  "beats":[
+    {"text":"La radio dijo mi nombre.","scene":"radio"},
+    {"text":"Estaba desconectada desde hacía veinte años.","scene":"radio"},
+    {"text":"Yo cuidaba la central en el turno de medianoche.","scene":"corridor"},
+    {"text":"Sobre el escritorio, la aguja empezó a moverse sola.","scene":"radio"},
+    {"text":"Nora, dijo otra vez. Apaga la luz del pasillo.","scene":"corridor"},
+    {"text":"Reconocí la voz. Era la mía.","scene":"radio"},
+    {"text":"Apreté el interruptor y conté hasta tres.","scene":"corridor"},
+    {"text":"En la oscuridad, alguien subió las escaleras.","scene":"stairs"},
+    {"text":"Un peldaño. Otro. Luego, silencio.","scene":"stairs"},
+    {"text":"Encendí mi linterna. La puerta seguía cerrada.","scene":"door"},
+    {"text":"La radio crujió. No mires por la mirilla.","scene":"radio"},
+    {"text":"Entonces vi algo rodar bajo la puerta.","scene":"door"},
+    {"text":"Era mi llave, con la misma muesca que tiene esta.","scene":"door"},
+    {"text":"La que yo todavía tenía en la mano.","scene":"door"},
+    {"text":"La cerradura giró. Desde mi lado.","scene":"figure"}
+  ]
+}
