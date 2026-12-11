@@ -35,12 +35,12 @@ export async function claude(agent,input,max_tokens=6000){
   if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('Claude: formato inválido en '+agent);
   return parsed;
 }
-export async function eleven(beats,folder){
+export async function eleven(beats,folder,speed=.9){
   const text=beats.map(b=>b.text).join('\n');
   const voiceId=encodeURIComponent(needed('ELEVEN_VOICE_ID'));
   const result=await api('ElevenLabs','https://api.elevenlabs.io/v1/text-to-speech/'+voiceId+'/with-timestamps?output_format=mp3_44100_128',post({
     text,model_id:'eleven_multilingual_v2',voice_settings:{
-      stability:.61,similarity_boost:.73,style:.14,use_speaker_boost:true,speed:.9,
+      stability:.61,similarity_boost:.73,style:.14,use_speaker_boost:true,speed,
     },
   },{'xi-api-key':needed('ELEVEN_API_KEY')}));
   const alignment=result.alignment;

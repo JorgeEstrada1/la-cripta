@@ -187,10 +187,18 @@ async function production(row){
       }
     },'eco','Guion del episodio');
     const voice=await stage(row,'eco','voice','Grabando narración',async()=>{
-      const result=live?await eleven(script.beats,dir):await localVoice(script.beats,dir);
-      if(!Number.isFinite(result.duration)||result.duration<45||result.duration>75||!Number.isFinite(result.captions[0]?.end)||
-        result.captions[0].end>2.1)throw Error('Eco: duración o gancho fuera de rango');
-      return result;
+      // Si la voz queda corta o larga, Eco ajusta la velocidad (0,7 a 1,2) y graba otra vez, hasta 3 tomas.
+      let speed=.9,result;
+      for(let take=1;take<=3;take++){
+        result=live?await eleven(script.beats,dir,speed):await localVoice(script.beats,dir);
+        const d=result.duration,hook=result.captions[0]?.end;
+        if(Number.isFinite(d)&&d>=45&&d<=75&&Number.isFinite(hook)&&hook<=2.1)return {...result,speed};
+        if(!live||take===3)throw Error('Eco: duración '+(Number.isFinite(d)?d.toFixed(1):'?')+' s o gancho '+(Number.isFinite(hook)?hook.toFixed(2):'?')+' s fuera de rango');
+        const target=d<45?50:d>75?68:d;
+        speed=Math.min(1.2,Math.max(.7,Math.round(speed*d/target*100)/100));
+        if(hook>2.1&&d>=45&&d<=75)speed=Math.min(1.2,speed+.1);
+        console.error('Eco: toma',take,'duró',d,'s; nueva velocidad',speed);
+      }
     },'sombra','Narración y subtítulos');
     const tech=await stage(row,'sombra','tech','Renderizando episodio '+row.number,()=>
       renderEpisode({...script,number:row.number},voice,dir,series.title),'custodio','Video renderizado');
