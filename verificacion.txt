@@ -1,0 +1,9 @@
+La Cripta · verificación 2026-12-11T05:49:00.219Z
+ANTHROPIC_API_KEY: presente, formato correcto (tenía espacios o comillas de más)
+ELEVEN_API_KEY: presente, formato correcto (tenía espacios o comillas de más)
+TELEGRAM_BOT_TOKEN: presente, formato correcto (tenía espacios o comillas de más)
+BUFFER_API_KEY: presente, formato correcto (tenía espacios o comillas de más)
+OK     Claude · clave válida y modelo disponible
+OK     ElevenLabs · clave válida y voz disponible
+OK     Telegram · bot conectado
+OK     Buffer · clave válida
