@@ -6,7 +6,7 @@ on:
   schedule:
     - cron: '0 0,12,16,20 * * *'   # producción: 08:00, 12:00, 16:00 y 20:00 en La Paz (UTC-4)
     - cron: '0 1 * * *'            # cierre del día: 21:00 en La Paz
-    - cron: '*/5 * * * *'          # botones de Telegram y publicación
+    - cron: '*/5 * * * *'          # botones de Telegram, aprobación automática y publicación
   workflow_dispatch:
     inputs:
       job:
