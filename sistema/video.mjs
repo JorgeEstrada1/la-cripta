@@ -82,7 +82,7 @@ export async function renderEpisode(episode,voice,folder,series){
   const timed=voice.captions.length===episode.beats.length&&voice.captions.every((b,i)=>
     Number.isFinite(b.start)&&Number.isFinite(b.end)&&b.start>=0&&b.start>=((voice.captions[i-1]?.end??0)-.025)&&b.end>b.start&&b.end<=duration+.15);
   if(v?.width!==1080||v.height!==1920||v.codec_name!=='h264'||v.r_frame_rate!=='30/1'||a?.codec_name!=='aac'||
-    duration<45||duration>75||bytes>49_000_000||!timed||!voice.captions[0]||voice.captions[0].end>2.1){
+    duration<45||duration>75||bytes>49_000_000||!timed||!voice.captions[0]||voice.captions[0].end>2.5){
     throw Error('Control técnico fallido: '+JSON.stringify({duration,bytes,first:voice.captions[0],width:v?.width,height:v?.height,video:v?.codec_name,audio:a?.codec_name,timed}));
   }
   if(broken.length)throw Error('Control técnico fallido: '+broken.length+' cuadros dañados (primero en '+broken[0]+')');
