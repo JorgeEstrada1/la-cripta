@@ -12,7 +12,7 @@ on:
       job:
         description: Tarea
         type: choice
-        options: [inbox, produce, publish, close]
+        options: [inbox, produce, publish, close, check]
         default: inbox
 
 permissions:
@@ -97,7 +97,8 @@ jobs:
         working-directory: app/sistema
         env:
           DATA_DIR: ${{ github.workspace }}/state
-        run: node worker.mjs --job ${{ steps.pick.outputs.job }}
+        run: |
+          if [ "${{ steps.pick.outputs.job }}" = check ]; then node scripts/verificar-nube.mjs; else node worker.mjs --job ${{ steps.pick.outputs.job }}; fi
 
       - if: always() && steps.pick.outputs.ready == 'true'
         name: Guardar estado

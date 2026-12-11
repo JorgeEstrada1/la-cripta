@@ -2,8 +2,13 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {probe,project} from './video.mjs';
 
+// Limpia claves pegadas con espacios, comillas o con "NOMBRE=" delante.
+export function clean(key){
+  let v=String(process.env[key]||'').trim().replace(new RegExp('^'+key+'\\s*=\\s*'),'').trim().replace(/^["']|["']$/g,'').trim();
+  return v;
+}
 export function needed(key){
-  const value=process.env[key];
+  const value=clean(key);
   if(!value)throw Error('Falta configurar '+key);
   return value;
 }
