@@ -192,11 +192,11 @@ async function production(row){
       for(let take=1;take<=3;take++){
         result=live?await eleven(script.beats,dir,speed):await localVoice(script.beats,dir);
         const d=result.duration,hook=result.captions[0]?.end;
-        if(Number.isFinite(d)&&d>=45&&d<=75&&Number.isFinite(hook)&&hook<=2.1)return {...result,speed};
+        if(Number.isFinite(d)&&d>=45&&d<=75&&Number.isFinite(hook)&&hook<=2.5)return {...result,speed};
         if(!live||take===3)throw Error('Eco: duración '+(Number.isFinite(d)?d.toFixed(1):'?')+' s o gancho '+(Number.isFinite(hook)?hook.toFixed(2):'?')+' s fuera de rango');
         const target=d<45?50:d>75?68:d;
         speed=Math.min(1.2,Math.max(.7,Math.round(speed*d/target*100)/100));
-        if(hook>2.1&&d>=45&&d<=75)speed=Math.min(1.2,speed+.1);
+        if(hook>2.5&&d>=45&&d<=75)speed=Math.min(1.2,speed+.1);
         console.error('Eco: toma',take,'duró',d,'s; nueva velocidad',speed);
       }
     },'sombra','Narración y subtítulos');
