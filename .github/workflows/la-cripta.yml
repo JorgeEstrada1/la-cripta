@@ -3,17 +3,22 @@
 name: La Cripta
 
 on:
+  # GitHub atrasa o salta horarios: cada ejecución se pone al día con todo lo pendiente (tarea "auto").
   schedule:
-    - cron: '0 0,12,16,20 * * *'   # producción: 08:00, 12:00, 16:00 y 20:00 en La Paz (UTC-4)
+    - cron: '5 12,16,20,0 * * *'   # turnos de producción: 08:00, 12:00, 16:00 y 20:00 en La Paz (UTC-4)
+    - cron: '*/15 * * * *'         # botones de Telegram, aprobación automática, publicación y turnos atrasados
     - cron: '0 1 * * *'            # cierre del día: 21:00 en La Paz
-    - cron: '*/5 * * * *'          # botones de Telegram, aprobación automática y publicación
+  # Cada cambio del sistema también lo pone a correr; con [producir] en el mensaje hace un episodio extra ya.
+  push:
+    branches: [main]
+    paths: ['sistema/**', '.github/workflows/la-cripta.yml']
   workflow_dispatch:
     inputs:
       job:
         description: Tarea
         type: choice
-        options: [inbox, produce, publish, close, check]
-        default: inbox
+        options: [auto, produce, inbox, publish, close, check]
+        default: auto
 
 permissions:
   contents: write
@@ -34,6 +39,9 @@ env:
   AUTO_PUBLISH: 'true'
   DAILY_EPISODES: '4'
   BUFFER_MODE: shareNow
+  PRODUCE_HOURS: '8,12,16,20'        # turnos (hora de La Paz)
+  PUBLISH_HOURS: '10,14,18,22'       # horarios de publicación en TikTok
+  PUBLISH_GAP_MINUTES: '150'
   BUFFER_QUEUE_TARGET: '10'
   BUFFER_ORGANIZATION_ID: 6b1827ae4cb5f13d07afa931
   BUFFER_TIKTOK_CHANNEL_ID: 6b18282d5ead0a865d5aff3e
@@ -46,18 +54,19 @@ env:
 jobs:
   cripta:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Elegir tarea
         id: pick
         run: |
           case "${{ github.event.schedule }}" in
-            '0 0,12,16,20 * * *') job=produce ;;
             '0 1 * * *') job=close ;;
-            '*/5 * * * *') job=inbox ;;
-            *) job='${{ inputs.job }}' ;;
+            '') job='${{ inputs.job }}' ;;
+            *) job=auto ;;
           esac
-          echo "job=${job:-inbox}" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = push ]; then job=auto; fi
+          if [ "${{ contains(github.event.head_commit.message, '[producir]') }}" = true ]; then echo "extra=1" >> "$GITHUB_OUTPUT"; fi
+          echo "job=${job:-auto}" >> "$GITHUB_OUTPUT"
           if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$ANTHROPIC_API_KEY" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "::notice::Faltan los secretos de La Cripta; no se hace nada."
@@ -87,7 +96,7 @@ jobs:
         working-directory: app/sistema
         run: npm ci --no-audit --no-fund
 
-      - if: steps.pick.outputs.ready == 'true' && steps.pick.outputs.job == 'produce'
+      - if: steps.pick.outputs.ready == 'true' && (steps.pick.outputs.job == 'produce' || steps.pick.outputs.job == 'auto')
         name: Herramientas de video
         run: |
           sudo apt-get update -qq
@@ -98,6 +107,7 @@ jobs:
         working-directory: app/sistema
         env:
           DATA_DIR: ${{ github.workspace }}/state
+          EXTRA_EPISODE: ${{ steps.pick.outputs.extra }}
         run: |
           if [ "${{ steps.pick.outputs.job }}" = check ]; then node scripts/verificar-nube.mjs; else node worker.mjs --job ${{ steps.pick.outputs.job }}; fi
 

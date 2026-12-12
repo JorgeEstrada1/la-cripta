@@ -1,1 +1,26 @@
-{"id":"turno-de-medianoche","title":"Turno de medianoche","premise":"Nora trabaja de noche en una central de radio clausurada. Cada aparato recibe una señal que anticipa algo imposible.","rules":["Nora nunca abandona la central por voluntad propia durante el turno","Cada episodio revela una regla física de la central","La voz de Nora es en primera persona y el lugar se describe sin gore"],"cast":["Nora, operadora nocturna","Una voz que conoce los registros del turno"],"startingPoint":"Nora cubre el primer turno y encuentra una radio desconectada."}
+[
+  {"id":"turno-de-medianoche","title":"Turno de medianoche",
+   "premise":"Nora trabaja de noche en una central de radio clausurada. Cada aparato recibe una señal que anticipa algo imposible.",
+   "rules":["Nora nunca abandona la central por voluntad propia durante el turno","Cada episodio revela una regla física de la central","La voz de Nora es en primera persona y el lugar se describe sin gore"],
+   "cast":["Nora, operadora nocturna","Una voz que conoce los registros del turno"],
+   "startingPoint":"Nora cubre el primer turno y encuentra una radio desconectada.",
+   "scenes":["corridor","door","radio","stairs","window","figure","phone"]},
+  {"id":"el-ultimo-micro","title":"El último micro",
+   "premise":"Leo toma cada noche el último micro de la línea 13 en una ciudad andina. El micro hace paradas que no existen en ningún mapa y cada pasajero que baja deja algo atrás.",
+   "rules":["Leo narra en primera persona y nunca se baja antes de su parada","Don Ramiro, el chofer, nunca mira hacia atrás","Cada episodio agrega una parada nueva y una regla del recorrido","Sin gore: el miedo viene de lo que se insinúa"],
+   "cast":["Leo, estudiante que vuelve tarde","Don Ramiro, el chofer","Pasajeros que suben en paradas imposibles"],
+   "startingPoint":"El micro anuncia una parada con el nombre de la calle donde Leo creció.",
+   "scenes":["bus","street","window","figure","door","phone"]},
+  {"id":"la-casa-de-abajo","title":"La casa de abajo",
+   "premise":"Valeria y su familia se mudan a una casa antigua en Tarija. Cada noche el sótano tiene un escalón más, y algo abajo conoce los nombres de todos.",
+   "rules":["Valeria narra en primera persona","El sótano cambia un poco cada episodio y nadie más lo nota","Las reglas de la casa se descubren de a una","Sin gore: tensión doméstica y sonidos"],
+   "cast":["Valeria, hija mayor","Su hermano menor Tomi","La anterior dueña, de la que solo quedan notas"],
+   "startingPoint":"Valeria cuenta los escalones del sótano y le sale uno de más.",
+   "scenes":["house","basement","stairs","door","mirror","figure","window"]},
+  {"id":"senal-en-el-cerro","title":"Señal en el cerro",
+   "premise":"Un grupo de amigos sube al cerro de la antena. Uno no volvió, pero sigue mandando mensajes al grupo desde un lugar donde no hay señal.",
+   "rules":["Narra Sofi en primera persona","Cada mensaje del desaparecido anticipa algo que ocurre esa noche","El cerro cambia de forma cuando nadie mira","Sin gore: suspenso de bosque y de pantalla"],
+   "cast":["Sofi, la que guarda el chat","Mateo, el amigo que no volvió","El guardia de la antena"],
+   "startingPoint":"Llega un audio de Mateo grabado en la cima, con la fecha de mañana.",
+   "scenes":["forest","phone","radio","figure","street","house"]}
+]

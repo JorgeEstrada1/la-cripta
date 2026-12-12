@@ -15,7 +15,16 @@ const data=resolve(process.env.DATA_DIR||(standalone?'data-demo':'data'));
 const timezone='America/La_Paz';
 const localDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:timezone}).format(new Date());
 const now=()=>new Date().toISOString();
-const series=await fixture('series');
+// Varias series: el turno N del día produce la serie N (1→primera, 2→segunda…).
+const seriesList=[].concat(await fixture('series'));
+const seriesById=id=>seriesList.find(x=>x.id===id)||seriesList[0];
+const seriesFor=row=>{
+  if(row.results.seriesId)return seriesById(row.results.seriesId);
+  // Episodios anteriores al 12-12-2026 pertenecen a la primera serie.
+  if(row.id<'2026-12-12-2')return seriesList[0];
+  const slot=Number(row.id.split('-').pop())||1;
+  return seriesList[(slot-1)%seriesList.length];
+};
 const agents=['vigia','cuervo','eco','sombra','farol','oraculo','custodio'];
 await mkdir(data,{recursive:true});
 const db=new DatabaseSync(join(data,'cripta.sqlite'));
@@ -44,7 +53,7 @@ const cut=(v,n)=>typeof v==='string'?v.slice(0,n):undefined;
 function scripts(limit=12){
   return all().slice(-limit).reverse().map(e=>{
     const r=e.results||{},sc=r.script||{};
-    return {id:e.id,number:e.number,status:e.status,updated:e.updated,
+    return {id:e.id,number:e.number,status:e.status,updated:e.updated,series:seriesFor(e).title,chapter:r.chapter||null,publishAt:r.publishAt||null,
       premise:cut(r.trend?.selected,300),evidence:cut(r.trend?.evidenceStatus,20),
       title:cut(sc.title,110),hook:cut(sc.hook,80),caption:cut(sc.caption,500),
       hashtags:Array.isArray(sc.hashtags)?sc.hashtags.slice(0,5).map(h=>cut(String(h),40)):[],
@@ -81,9 +90,11 @@ function office(){
     events:db.prepare('SELECT * FROM events ORDER BY id DESC LIMIT 16').all().reverse().map(e=>({...e,type:'handoff'}))};
 }
 
-const sceneTypes=new Set(['corridor','door','radio','stairs','window','figure']);
-function repairEpisode(s){
+const sceneTypes=new Set(['corridor','door','radio','stairs','window','figure','bus','street','house','basement','mirror','forest','phone']);
+function repairEpisode(s,allowed){
   if(!s||typeof s!=='object')return s;
+  if(Array.isArray(s.beats)&&allowed?.length)s.beats=s.beats.map(b=>b&&typeof b==='object'?{...b,
+    scene:allowed.includes(String(b.scene||'').toLowerCase().trim())?String(b.scene).toLowerCase().trim():allowed[0]}:b);
   if(Array.isArray(s.beats))s.beats=s.beats.filter(b=>b&&typeof b.text==='string').map(b=>({...b,
     text:b.text.replace(/[\n\r]+/g,' ').replace(/\s+/g,' ').trim(),scene:String(b.scene||'').toLowerCase().trim()}));
   if(Array.isArray(s.beats)&&s.beats[0]&&s.beats[0].text.split(/\s+/).length<=6)s.hook=s.beats[0].text;
@@ -145,6 +156,10 @@ async function production(row){
     return;
   }
   if(['publishing','uncertain','queued'].includes(row.status))return;
+  const show=seriesFor(row);
+  row.results.seriesId=show.id;
+  const sameSeries=e=>seriesFor(e).id===show.id;
+  row.results.chapter=all().filter(e=>e.number<row.number&&sameSeries(e)&&['approved','publishing','uncertain','queued'].includes(e.status)).length+1;
   save(row,'running');
   const dir=folder(row.id);
   try{
@@ -174,15 +189,15 @@ async function production(row){
       return result;
     },'cuervo','Informe editorial');
     const script=await stage(row,'cuervo','script','Escribiendo episodio '+row.number,async()=>{
-      const canon=all().filter(e=>e.number<row.number&&['approved','publishing','uncertain','queued'].includes(e.status))
-        .slice(-15).map(e=>({number:e.number,title:e.results.script.title,canon:e.results.script.canon}));
+      const canon=all().filter(e=>e.number<row.number&&sameSeries(e)&&['approved','publishing','uncertain','queued'].includes(e.status))
+        .slice(-15).map(e=>({episodio:e.results.chapter||e.number,title:e.results.script.title,canon:e.results.script.canon}));
       if(!live)return validateEpisode(await fixture('episode'));
       // Hasta 3 intentos: arreglos menores automáticos y, si falla el contrato, Cuervo recibe el motivo.
       let problem=null;
       for(let attempt=1;;attempt++){
         try{
-          const draft=repairEpisode(await claude('cuervo',{series,canon,number:row.number,signal,feedback:learn?.cuervo,
-            ...(problem?{correccion:'El intento anterior fue rechazado: '+problem+'. Corrige eso y respeta todo el contrato.'}:{})}));
+          const draft=repairEpisode(await claude('cuervo',{series:show,canon,number:row.results.chapter,signal,feedback:learn?.cuervo,
+            ...(problem?{correccion:'El intento anterior fue rechazado: '+problem+'. Corrige eso y respeta todo el contrato.'}:{})}),show.scenes);
           return validateEpisode(draft);}
         catch(err){problem=err.message;if(attempt>=3)throw err;console.error('cuervo, intento',attempt,problem);}
       }
@@ -202,9 +217,9 @@ async function production(row){
       }
     },'sombra','Narración y subtítulos');
     const tech=await stage(row,'sombra','tech','Renderizando episodio '+row.number,()=>
-      renderEpisode({...script,number:row.number},voice,dir,series.title),'custodio','Video renderizado');
+      renderEpisode({...script,number:row.number,chapter:row.results.chapter},voice,dir,{title:show.title,id:show.id}),'custodio','Video renderizado');
     const quality=await stage(row,'custodio','quality','Revisando episodio '+row.number,async()=>{
-      const decision=live?await claude('custodio',{script,tech,series}):{pass:true,reasons:['Verificación técnica de la demo']};
+      const decision=live?await claude('custodio',{script,tech,series:show}):{pass:true,reasons:['Verificación técnica de la demo']};
       if(typeof decision.pass!=='boolean'||!Array.isArray(decision.reasons))throw Error('Custodio: dictamen inválido');
       return decision;
     });
@@ -298,35 +313,61 @@ async function reviewInbox(){
   }
 }
 
+// Horarios (hora de La Paz, UTC-4) en que se publica: Buffer guarda la fecha y publica aunque GitHub se atrase.
+const hoursOf=(v,d)=>String(v||d).split(',').map(Number).filter(h=>h>=0&&h<24).sort((a,b)=>a-b);
+function nextPublishTime(taken){
+  const hours=hoursOf(process.env.PUBLISH_HOURS,'10,14,18,22');
+  const gap=Math.max(30,Number(process.env.PUBLISH_GAP_MINUTES)||150)*60_000;
+  const base=new Date(Date.now()-4*3600_000);
+  for(let day=0;day<4;day++)for(const h of hours){
+    const at=Date.UTC(base.getUTCFullYear(),base.getUTCMonth(),base.getUTCDate()+day,h+4);
+    if(at<Date.now()+20*60_000)continue;
+    if(taken.some(x=>Math.abs(x-at)<gap))continue;
+    return at;
+  }
+  return null;
+}
 async function publish(now=false){
   if(!live||process.env.AUTO_PUBLISH!=='true'){state('farol','idle','Publicación en pausa');return;}
   if(all().some(e=>['uncertain','publishing'].includes(e.status))){
     state('farol','error','Conciliación requerida');return;
   }
-  const row=all().find(e=>e.status==='approved');
-  if(!row){state('farol','idle','Sin episodios aprobados');return;}
-  try{
-    state('farol','working','Consultando cola de Buffer');
-    const capacity=Math.min(10,Math.max(1,Number(process.env.BUFFER_QUEUE_TARGET)||3));
-    if(!now&&await bufferQueue()>=capacity){state('farol','idle','Cola de Buffer abastecida');return;}
-    if(!row.results.bufferAsset){
-      row.results.bufferAsset=await bufferUpload(join(folder(row.id),'episode.mp4'),row.id);
-      save(row);
+  const gap=Math.max(30,Number(process.env.PUBLISH_GAP_MINUTES)||150)*60_000;
+  for(const row of all().filter(e=>e.status==='approved')){
+    try{
+      state('farol','working','Preparando '+(row.results.script?.title||row.id));
+      if(!row.results.bufferAsset){
+        row.results.bufferAsset=await bufferUpload(join(folder(row.id),'episode.mp4'),row.id);
+        save(row);
+      }
+      const times=all().map(e=>Date.parse(e.results.publishAt||'')).filter(Number.isFinite);
+      const last=Math.max(0,...times.filter(x=>x<=Date.now()));
+      const pending=times.filter(x=>x>Date.now());
+      const hour=new Date(Date.now()-4*3600_000).getUTCHours();
+      // Publica ya si lo pediste o si hace rato que no sale nada (de 07:00 a 23:00); si no, toma el próximo horario libre.
+      const immediate=now||(!pending.length&&Date.now()-last>gap&&hour>=7&&hour<23);
+      const at=immediate?null:nextPublishTime(times);
+      save(row,'publishing');
+      let post;
+      try{post=await bufferCreate(row.results.bufferAsset,row.results.script,at?'customScheduled':'shareNow',at?new Date(at).toISOString():undefined);}
+      catch(err){
+        if(!at||!/^Buffer: consulta GraphQL rechazada/.test(err.message))throw err;
+        console.error('Buffer rechazó la fecha programada, se publica ya:',err.message);
+        post=await bufferCreate(row.results.bufferAsset,row.results.script,'shareNow');
+      }
+      row.results.bufferPost=post;
+      row.results.publishAt=new Date(at||Date.now()).toISOString();
+      delete row.results.publishError;
+      save(row,'queued');
+      state('farol','idle',at?'Programado para '+new Date(at-4*3600_000).toISOString().slice(11,16):'Publicado en TikTok');
+      handoff('farol','oraculo',at?'Episodio programado':'Episodio publicado');
+    }catch(err){
+      // Un rechazo de validación GraphQL significa que Buffer no creó nada: se puede reintentar sin duplicar.
+      if(row.status==='publishing')save(row,/^Buffer: consulta GraphQL rechazada/.test(err.message)?'approved':'uncertain');
+      row.results.publishError=String(err.message).slice(0,300);save(row);
+      state('farol','error',row.status==='uncertain'?'Conciliación requerida':'Error de Buffer');
+      throw err;
     }
-    if(!now&&await bufferQueue()>=capacity){state('farol','idle','Cola de Buffer abastecida');return;}
-    save(row,'publishing');
-    // Por defecto se publica en cuanto lo apruebas (la cola de Buffer tenía horarios de varios días).
-    const mode=now?'shareNow':(process.env.BUFFER_MODE||'shareNow');
-    const post=await bufferCreate(row.results.bufferAsset,row.results.script,mode);
-    row.results.bufferPost=post;
-    save(row,'queued');
-    state('farol','idle','En cola de Buffer');
-  }catch(err){
-    // Un rechazo de validación GraphQL significa que Buffer no creó nada: se puede reintentar sin duplicar.
-    if(row.status==='publishing')save(row,/^Buffer: consulta GraphQL rechazada/.test(err.message)?'approved':'uncertain');
-    row.results.publishError=String(err.message).slice(0,300);save(row);
-    state('farol','error',row.status==='uncertain'?'Conciliación requerida':'Error de Buffer');
-    throw err;
   }
 }
 
@@ -408,6 +449,34 @@ if(jobName){
           row.results.bufferAsset=await bufferUpload(join(folder(row.id),'episode.mp4'),row.id);save(row);
         }
         console.log('Episodio',row.id,row.status);
+      }
+    }else if(jobName==='auto'){
+      // Cada ejecución se pone al día: botones, publicación y todos los turnos que ya tocaban (aunque GitHub se haya atrasado).
+      const extra=process.env.EXTRA_EPISODE==='1';
+      await reviewInbox();
+      await publish(false).catch(err=>console.error('publicación',err.message));
+      const cap=Math.min(4,Math.max(1,Number(process.env.DAILY_EPISODES)||1));
+      const hours=hoursOf(process.env.PRODUCE_HOURS,'8,12,16,20');
+      const hour=new Date(Date.now()-4*3600_000).getUTCHours();
+      const open=n=>{const r=item(localDay()+'-'+n);return !r||['new','error'].includes(r.status);};
+      const slots=[1,2,3,4].slice(0,cap).filter(n=>open(n)&&hour>=hours[n-1]);
+      if(extra&&!slots.length){const n=[1,2,3,4].slice(0,cap).find(open);if(n)slots.push(n);}
+      let made=0;
+      for(const slot of slots){
+        const row=todayEpisode(slot);
+        if(!existsSync(join(folder(row.id),'narration.mp3'))){for(const k of ['voice','tech','quality'])delete row.results[k];save(row);}
+        try{await production(row);}catch(err){console.error('producción',row.id,err.message);process.exitCode=1;continue;}
+        if(row.results.tech&&!row.results.bufferAsset&&process.env.BUFFER_API_KEY&&['review','approved'].includes(row.status)){
+          row.results.bufferAsset=await bufferUpload(join(folder(row.id),'episode.mp4'),row.id);save(row);
+        }
+        made++;console.log('Episodio',row.id,row.status);
+      }
+      const wait=Number(process.env.AUTO_APPROVE_MINUTES??5);
+      if(made&&wait>0){
+        console.log('Esperando',wait,'min por tu respuesta en Telegram…');
+        await new Promise(r=>setTimeout(r,(wait*60+40)*1000));
+        await reviewInbox();
+        await publish(extra);
       }
     }else if(jobName==='inbox'){
       await reviewInbox();

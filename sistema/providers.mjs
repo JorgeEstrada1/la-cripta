@@ -108,11 +108,11 @@ export async function bufferUpload(path,id){
   if(asset.status!=='ready'||asset.type!=='video'||!asset.id)throw Error('Farol: medio no disponible');
   return asset.id;
 }
-export async function bufferCreate(asset,episode,mode='addToQueue'){
+export async function bufferCreate(asset,episode,mode='addToQueue',dueAt){
   const reply=await graph(`mutation Queue($input:CreatePostInput!) {
     createPost(input:$input){__typename ... on PostActionSuccess {post{id dueAt}} ... on MutationError {message}}
   }`,{input:{text:episode.caption+'\n\n'+episode.hashtags.join(' '),channelId:channelId(),schedulingType:'automatic',
-    mode,aiAssisted:true,metadata:{tiktok:{isAiGenerated:true}},
+    mode,...(dueAt?{dueAt}:{}),aiAssisted:true,metadata:{tiktok:{isAiGenerated:true}},
     assets:[{video:{id:asset,metadata:{thumbnailOffset:500}}}]}});
   if(!reply.createPost?.post?.id)throw Error('Farol: Buffer no confirmó la publicación'+(reply.createPost?.message?' ('+reply.createPost.message+')':''));
   return reply.createPost.post;
